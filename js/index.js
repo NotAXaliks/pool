@@ -28,7 +28,10 @@ function showSuccess(text) {
 async function loadOrders() {
     try {
         const response = await apiRequest('/api/orders', { method: 'GET' }); // получение заказов
-        console.log(response.json());
+
+        if (!response.ok) return showError("Ошибка получения заказов!");
+
+        return response.json(); // Не до конца понимаю прикола писать await после return
     } catch (error) {
         console.error('Ошибка:', error);
         throw error;
@@ -42,6 +45,8 @@ async function createOrder(orderData) {
             method: 'POST',
             body: JSON.stringify(orderData)
         });
+
+        if (!response.ok) return showError("Ошибка создания заказа!");
 
         return await response.json();
     } catch (error) {
@@ -77,12 +82,15 @@ async function refreshOrders() {
 
 // 📝 Обработчик формы
 orderForm.addEventListener('submit', async function(event) {
+    event.preventDefault();
 
     const formData = new FormData(this);
     const orderData = {
         items: formData.get('items').trim(),
         address: formData.get('address').trim()
     };
+
+    if (!orderData.items || !orderData.address) return showError("Заполните все поля!");
 
     // Блокируем кнопку
     const button = this.querySelector('button');
@@ -93,13 +101,16 @@ orderForm.addEventListener('submit', async function(event) {
     try {
         // Создаем заказ
         const newOrder = await createOrder(orderData);
+
+        showSuccess(`Создан заказ #${newOrder.id}!`);
+
         // Очищаем форму
         this.reset();
         // Обновляем список
         await refreshOrders();
 
     } catch (error) {
-        console.log('Не удалось создать заказ');
+        showError('Не удалось создать заказ');
     } finally {
         // Разблокируем кнопку
         button.textContent = originalText;
